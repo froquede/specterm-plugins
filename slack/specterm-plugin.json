@@ -1,0 +1,35 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "version": "1.0.0",
+  "engines": {
+    "specterm": "^1.4"
+  },
+  "host": "host.cjs",
+  "activation": "startup",
+  "panel": "dist/panel.js",
+  "style": "dist/panel.css",
+  "sidebarViews": [
+    {
+      "id": "slack",
+      "title": "Slack",
+      "icon": "message-square",
+      "ownHeader": true
+    }
+  ],
+  "tabBarButton": {
+    "view": "slack",
+    "icon": "message-square",
+    "title": "Slack",
+    "order": 52
+  },
+  "commands": [
+    {
+      "id": "toggle",
+      "title": "Toggle Slack mentions",
+      "key": "k",
+      "shift": true,
+      "toggleView": "slack"
+    }
+  ]
+}

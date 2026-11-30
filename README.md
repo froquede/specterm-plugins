@@ -8,6 +8,7 @@ Plugins for [Specterm](https://github.com/froquede/specterm), one folder each.
 | [wallpaper](wallpaper/) | An image, GIF or looping video behind the terminals, from a file or a link. |
 | [gatus](gatus/) | Alerts on what goes down in a Gatus status page, bundled so one outage is one alert. |
 | [zabbix](zabbix/) | Alerts on the problems that matter in a Zabbix server, bundled the same way. |
+| [slack](slack/) | Tells you when someone mentions you, DMs you or replies in your threads, with Ask Claude and Open in Slack. |
 
 ## Installing one
 

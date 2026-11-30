@@ -1,0 +1,294 @@
+/* The Zabbix panel. Specterm draws the card around it (.plugin-view: the
+   sidebar's width, border and background); this styles what is inside, with
+   the app's theme variables. */
+.sk-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  color: var(--fg);
+  overflow: hidden;
+}
+
+.sk-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sk-title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.sk-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.sk-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.sk-empty {
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sk-error {
+  font-size: 12px;
+  color: var(--ansi-red);
+  overflow-wrap: anywhere;
+}
+
+.sk-incidents {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sk-incident-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 4px;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sk-incident-head:hover {
+  background: var(--bg-hover);
+}
+.sk-incident-head svg,
+.sk-section-toggle svg {
+  flex-shrink: 0;
+  color: var(--fg-muted);
+  transition: transform 120ms ease;
+}
+.sk-incident-head.expanded svg,
+.sk-section-toggle.expanded svg {
+  transform: rotate(90deg);
+}
+.sk-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ansi-red);
+  flex-shrink: 0;
+}
+.sk-incident-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sk-since {
+  color: var(--fg-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sk-checks {
+  margin: 0 0 4px;
+  /* The messages' text lines up with the preview's (.sk-preview). */
+  padding: 0 0 0 29px;
+  list-style: none;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.sk-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  cursor: pointer;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.sk-section-toggle:hover {
+  color: var(--fg);
+}
+
+.sk-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sk-field > span {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.sk-field small,
+.sk-hint {
+  color: var(--fg-faint);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.sk-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.sk-input {
+  min-width: 0;
+  background: var(--bg-chrome);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.sk-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.sk-num {
+  width: 80px;
+}
+
+.sk-row {
+  display: flex;
+  gap: 6px;
+}
+.sk-btn {
+  background: var(--bg-chrome);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sk-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.sk-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sk-btn-primary {
+  flex: 1;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.sk-btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+
+.sk-icon-btn {
+  display: flex;
+  background: none;
+  border: none;
+  color: var(--fg-muted);
+  padding: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sk-icon-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+.sk-icon-btn:disabled {
+  opacity: 0.5;
+}
+
+/* What kind of alert, from the app's palette: DMs and mentions loudest. */
+.sk-dot[data-kind="dm"],
+.sk-dot[data-kind="mention"] { background: var(--ansi-red); }
+.sk-dot[data-kind="group-dm"],
+.sk-dot[data-kind="group"] { background: var(--ansi-magenta); }
+.sk-dot[data-kind="thread"] { background: var(--ansi-blue); }
+.sk-dot[data-kind="broadcast"] { background: var(--ansi-yellow); }
+.sk-dot[data-state="connected"] { background: var(--ansi-green); }
+.sk-dot[data-state="connecting"] { background: var(--ansi-yellow); }
+.sk-dot[data-state="error"] { background: var(--ansi-red); }
+.sk-dot[data-state="off"] { background: var(--fg-muted); }
+
+.sk-count {
+  font-size: 11px;
+  color: var(--fg-muted);
+  flex-shrink: 0;
+}
+.sk-preview {
+  margin: 0 4px 2px 33px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: default;
+}
+.sk-who {
+  color: var(--fg);
+}
+.sk-problem {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: default;
+}
+.sk-problem:hover,
+.sk-problem:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+.sk-problem .sk-dot {
+  align-self: center;
+}
+.sk-problem-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sk-tag {
+  font-size: 10px;
+  color: var(--fg-muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+.sk-select {
+  width: auto;
+}
