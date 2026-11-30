@@ -1,6 +1,7 @@
 // The alert rules (src/engine.ts), the settings (src/settings.ts), the read of
-// a Zabbix server (src/zabbix.ts), and the "Ask Claude" command line
-// (shared/ask-claude.ts).
+// a Zabbix server (src/zabbix.ts), and "Ask Claude" (shared/ask-claude.ts):
+// the command line and the choice between the host's askClaude and
+// openTerminal.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import path from "node:path";
 import { EMPTY, UNREACHABLE_AFTER, parseState, step, toastFor } from "../src/engine.ts";
 import { fetchProblems, parseProblems, rpc } from "../src/zabbix.ts";
 import { DEFAULTS, compilePatterns, parseSettings } from "../src/settings.ts";
-import { claudeCommand } from "../../shared/ask-claude.ts";
+import { askClaude, canAskClaude, claudeCommand } from "../../shared/ask-claude.ts";
 
 const T = "2026-11-13T12:00:00Z";
 let next = 1;
@@ -288,4 +289,35 @@ test("the Claude command line takes only text the shell reads literally", () => 
     'claude "Look into trigger 30977 (event 3651871) on https://zabbix.example.com:8443/api_jsonrpc.php."'
   );
   for (const bad of ['say "hi"', "a $HOME", "a `id`", "a \\ b", "wow!", "line\u0007"]) assert.equal(claudeCommand(bad), null, bad);
+});
+
+test("Ask Claude goes through the host's askClaude when it has one, context and all", async () => {
+  const asked = [];
+  const opened = [];
+  const api = {
+    askClaude: async (o) => (asked.push(o), true),
+    openTerminal: (o) => opened.push(o),
+  };
+  const req = { prompt: "Look into trigger 7", context: 'web-1: "disk" $HOME 97%', cwd: "/w" };
+  assert.equal(await askClaude(api, req), true);
+  assert.deepEqual(asked, [req]);
+  assert.deepEqual(opened, []);
+  // The host's answer is passed on: a prompt it refused opened nothing.
+  assert.equal(await askClaude({ askClaude: async () => false }, req), false);
+});
+
+test("on an older host it falls back to openTerminal with the prompt alone", async () => {
+  const opened = [];
+  const api = { openTerminal: (o) => opened.push(o) };
+  assert.equal(await askClaude(api, { prompt: "Look into trigger 7", context: "dropped", cwd: "/w" }), true);
+  assert.deepEqual(opened, [{ command: 'claude "Look into trigger 7"', cwd: "/w", run: true }]);
+  assert.equal(await askClaude(api, { prompt: 'say "hi"' }), false);
+  assert.equal(opened.length, 1);
+});
+
+test("the menu offers Ask Claude only for a safe prompt on a host that can run it", () => {
+  assert.equal(canAskClaude({ askClaude: async () => true }, "Look into it"), true);
+  assert.equal(canAskClaude({ openTerminal: () => {} }, "Look into it"), true);
+  assert.equal(canAskClaude({}, "Look into it"), false);
+  assert.equal(canAskClaude({ askClaude: async () => true }, "a $HOME"), false);
 });

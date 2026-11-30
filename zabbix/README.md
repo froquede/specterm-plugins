@@ -48,11 +48,14 @@ Zabbix not answering 3 polls in a row is an alert too.
 
 Right-click (or `Shift+F10`) an alert or a problem:
 
-- **Ask Claude about it** opens a terminal tab running Claude Code, in the
-  directory of the pane in use, asking it to look into those problems read
-  only and wait. The prompt names them by trigger and event id and gives the
-  API address; Claude reads the rest itself, so nothing from Zabbix ends up on
-  a command line. Needs Specterm 1.4 or later.
+- **Ask Claude about it** opens Claude Code in the directory of the pane in
+  use, asking it to look into those problems read only and wait. The prompt
+  names them by trigger and event id and gives the API address, so nothing
+  from Zabbix ends up on a command line. With plugin API 1.5, Claude opens
+  where Specterm's "Ask Claude opens in" setting says (beside the pane in use,
+  or a new tab) and also gets the problems as the panel shows them (host,
+  text, severity, since) in a file only you can read. With 1.4 it opens in a
+  new tab with the prompt alone, and Claude reads the rest from the API.
 - **Open in Zabbix** (the Problems page filtered to them) and **Open the
   event**. Double-clicking a problem opens it too.
 - **Copy text** and **Copy link**.

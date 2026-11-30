@@ -43,12 +43,15 @@ the first list.
 ## The right-click menu
 
 Right-click (or `Shift+F10`) an alert or a check: **Ask Claude about it**
-opens a terminal tab running Claude Code, in the directory of the pane in use,
-asking it to look into those checks read only and wait. The prompt names them
-by key and gives the status API's address, so nothing from Gatus ends up on a
-command line (a check whose key has a character the shell could misread gets
-no such item). Needs Specterm 1.4 or later. **Open in Gatus** and **Copy
-text** are there too.
+opens Claude Code in the directory of the pane in use, asking it to look into
+those checks read only and wait. The prompt names them by key and gives the
+status API's address, so nothing from Gatus ends up on a command line (a check
+whose key has a character the shell could misread gets no such item). With
+plugin API 1.5, Claude opens where Specterm's "Ask Claude opens in" setting
+says (beside the pane in use, or a new tab) and also gets the alert as the
+panel shows it, names included, in a file only you can read. With 1.4 it opens
+in a new tab with the prompt alone. **Open in Gatus** and **Copy text** are
+there too.
 
 ## How it works
 

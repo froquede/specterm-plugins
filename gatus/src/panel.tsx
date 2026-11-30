@@ -6,7 +6,7 @@ import IconExternal from "lucide-solid/icons/external-link";
 import IconChevronRight from "lucide-solid/icons/chevron-right";
 import type { PluginPanelApi } from "../../shared/specterm-plugin-api.ts";
 import { ContextMenu, menuAt, opensMenu, type MenuItem, type MenuRequest } from "../../shared/context-menu.tsx";
-import { claudeCommand } from "../../shared/ask-claude.ts";
+import { askClaude, canAskClaude } from "../../shared/ask-claude.ts";
 import { type Check, type Incident, type State, label } from "./engine.ts";
 import { LIMITS } from "./settings.ts";
 import type { PublicSettings } from "./host.ts";
@@ -39,18 +39,29 @@ let activeCwd: string | null = null;
 const checkLink = (base: string, c: Check) => `${base}/endpoints/${encodeURIComponent(c.key)}`;
 
 /** The prompt names the checks only by key, and Claude reads their results
- *  from Gatus: names never go on the command line. */
-function askClaudeCommand(base: string, checks: Check[], down: boolean): string | null {
+ *  from Gatus: names never go on the command line (they go in the context,
+ *  where the host takes one). */
+function askClaudePrompt(base: string, checks: Check[], down: boolean): string {
   const keys = checks.slice(0, 20).map((c) => c.key).join(", ");
   const more = checks.length > 20 ? ` and ${checks.length - 20} more` : "";
   const what = checks.length
     ? `the Gatus ${checks.length === 1 ? "check" : "checks"} ${keys}${more} on ${base} ` +
       `(GET ${base}/api/v1/endpoints/KEY/statuses returns the recent results of each)`
     : `the Gatus status page ${base}, which is not answering`;
-  return claudeCommand(
+  return (
     `Look into ${what}. ${down ? "They are failing. " : ""}Read only: change nothing. ` +
-      `Tell me what is wrong and the likely cause, then wait for what I want to do.`
+    `Tell me what is wrong and the likely cause, then wait for what I want to do.`
   );
+}
+
+/** What the panel shows about the alert, whole: names included, which the
+ *  prompt can't carry. */
+function askClaudeContext(base: string, checks: Check[], text: string): string {
+  return [
+    `Gatus status page: ${base}`,
+    `Alert: ${text}`,
+    ...checks.map((c) => `- ${label(c)} (key ${c.key})`),
+  ].join("\n");
 }
 
 function menuFor(api: PluginPanelApi, e: MouseEvent | KeyboardEvent, checks: Check[], text: string) {
@@ -58,9 +69,10 @@ function menuFor(api: PluginPanelApi, e: MouseEvent | KeyboardEvent, checks: Che
   e.stopPropagation();
   const base = store.snap()?.url ?? "";
   const items: MenuItem[] = [];
-  const cmd = api.openTerminal && base ? askClaudeCommand(base, checks, true) : null;
-  if (cmd) {
-    items.push({ label: "Ask Claude about it", run: () => api.openTerminal!({ command: cmd, cwd: activeCwd ?? undefined, run: true }) });
+  const prompt = base ? askClaudePrompt(base, checks, true) : "";
+  if (prompt && canAskClaude(api, prompt)) {
+    const context = askClaudeContext(base, checks, text);
+    items.push({ label: "Ask Claude about it", run: () => void askClaude(api, { prompt, context, cwd: activeCwd ?? undefined }) });
     items.push("separator");
   }
   if (base && checks.length === 1) items.push({ label: "Open in Gatus", run: () => api.openExternal(checkLink(base, checks[0])) });

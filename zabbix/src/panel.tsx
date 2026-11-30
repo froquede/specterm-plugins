@@ -6,7 +6,7 @@ import IconExternal from "lucide-solid/icons/external-link";
 import IconChevronRight from "lucide-solid/icons/chevron-right";
 import type { PluginPanelApi } from "../../shared/specterm-plugin-api.ts";
 import { ContextMenu, menuAt, opensMenu, type MenuItem, type MenuRequest } from "../../shared/context-menu.tsx";
-import { claudeCommand } from "../../shared/ask-claude.ts";
+import { askClaude, canAskClaude } from "../../shared/ask-claude.ts";
 import { type Incident, type Problem, type State, label } from "./engine.ts";
 import { LIMITS, SEVERITIES } from "./settings.ts";
 import type { PublicSettings } from "./host.ts";
@@ -63,18 +63,34 @@ const eventLink = (base: string, p: Problem) =>
   `${base}/tr_events.php?triggerid=${encodeURIComponent(p.key)}&eventid=${encodeURIComponent(p.eventId)}`;
 
 /** The prompt names the problems only by id, and Claude reads them from the
- *  API: their text never goes on the command line. */
-function askClaudeCommand(base: string, problems: Problem[]): string | null {
+ *  API: their text never goes on the command line (it goes in the context,
+ *  where the host takes one). */
+function askClaudePrompt(base: string, problems: Problem[]): string {
   const refs = problems
     .slice(0, 20)
     .map((p) => `trigger ${p.key}${p.eventId ? ` (event ${p.eventId})` : ""}`)
     .join(", ");
   const more = problems.length > 20 ? ` and ${problems.length - 20} more on the Problems page` : "";
-  return claudeCommand(
+  return (
     `Look into ${problems.length === 1 ? "this active Zabbix problem" : "these active Zabbix problems"} on ${base} ` +
-      `(JSON-RPC API at ${base}/api_jsonrpc.php): ${refs}${more}. Read only: change nothing in Zabbix. ` +
-      `Tell me what ${problems.length === 1 ? "it is" : "each is"} and the likely cause, then wait for what I want to do.`
+    `(JSON-RPC API at ${base}/api_jsonrpc.php): ${refs}${more}. Read only: change nothing in Zabbix. ` +
+    `Tell me what ${problems.length === 1 ? "it is" : "each is"} and the likely cause, then wait for what I want to do.`
   );
+}
+
+/** What the panel shows about the problems, whole: their text and hosts,
+ *  which the prompt can't carry. */
+function askClaudeContext(base: string, problems: Problem[], text: string): string {
+  return [
+    `Zabbix server: ${base}`,
+    `Alert: ${text}`,
+    ...problems.map(
+      (p) =>
+        `- ${label(p)} (${sevName(p.severity)}, since ${p.since}, trigger ${p.key}` +
+        `${p.eventId ? `, event ${p.eventId}` : ""}${p.acknowledged ? ", acknowledged" : ""}` +
+        `${p.maintenance ? ", host in maintenance" : ""})`
+    ),
+  ].join("\n");
 }
 
 function menuFor(api: PluginPanelApi, e: MouseEvent | KeyboardEvent, problems: Problem[], text: string) {
@@ -82,8 +98,11 @@ function menuFor(api: PluginPanelApi, e: MouseEvent | KeyboardEvent, problems: P
   e.stopPropagation();
   const base = store.snap()?.url ?? "";
   const items: MenuItem[] = [];
-  const cmd = api.openTerminal && base ? askClaudeCommand(base, problems) : null;
-  if (cmd) items.push({ label: "Ask Claude about it", run: () => api.openTerminal!({ command: cmd, cwd: activeCwd ?? undefined, run: true }) });
+  const prompt = base ? askClaudePrompt(base, problems) : "";
+  if (prompt && canAskClaude(api, prompt)) {
+    const context = askClaudeContext(base, problems, text);
+    items.push({ label: "Ask Claude about it", run: () => void askClaude(api, { prompt, context, cwd: activeCwd ?? undefined }) });
+  }
   if (items.length) items.push("separator");
   if (base && problems.length) items.push({ label: "Open in Zabbix", run: () => api.openExternal(problemsLink(base, problems)) });
   if (base && problems.length === 1 && problems[0].eventId)

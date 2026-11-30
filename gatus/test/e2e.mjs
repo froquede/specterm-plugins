@@ -95,11 +95,27 @@ fs.symlinkSync(pluginRoot, path.join(userDataDir, "plugins", "gatus"), "dir");
 fs.writeFileSync(path.join(userDataDir, "plugins.json"), JSON.stringify({ enabled: { gatus: true }, contributions: [] }));
 const dataDir = path.join(userDataDir, "plugin-data", "gatus");
 
+// A stand-in `claude` first on PATH, for Ask Claude: it appends its arguments
+// (\x1f-separated) to a log and exits, so no real Claude runs. POSIX only.
+const WIN = process.platform === "win32";
+const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "specterm-gatus-bin-"));
+const claudeLog = path.join(binDir, "calls.log");
+fs.writeFileSync(
+  path.join(binDir, "claude"),
+  `#!/bin/sh\n{ for a in "$@"; do printf '%s\\037' "$a"; done; printf '\\n'; } >> "${claudeLog}"\n`,
+  { mode: 0o755 }
+);
+const launchEnv = {
+  HOME: fakeHome,
+  USERPROFILE: fakeHome,
+  ...(WIN ? {} : { SHELL: "/bin/bash", PATH: `${binDir}:${process.env.PATH}` }),
+};
+
 // --- run ---------------------------------------------------------------------
 
 let app;
 try {
-  app = await electron.launch(launchOptions(spectermDir, userDataDir, { env: { HOME: fakeHome, USERPROFILE: fakeHome } }));
+  app = await electron.launch(launchOptions(spectermDir, userDataDir, { env: launchEnv }));
   const win = await app.firstWindow();
   win.on("pageerror", (e) => log("PAGEERROR:", e.message));
   const invoke = (method, ...args) => win.evaluate(([m, a]) => window.specterm.pluginInvoke("gatus", m, a), [method, args]);
@@ -188,6 +204,29 @@ try {
   );
   await win.keyboard.press("Escape");
   check("Escape closes it", await until("menu gone", async () => (await menu.count()) === 0));
+
+  // Ask Claude: through the host's askClaude where it has one (plugin API
+  // 1.5), which takes the alert's text as a context file; on an older host,
+  // a tab with the prompt alone.
+  if (WIN) {
+    log("SKIP  Ask Claude run — the stand-in claude is a POSIX script");
+  } else {
+    await view.locator('[data-incident="check:shop_web"] .gt-check-row').click({ button: "right" });
+    await until("menu", () => menu.isVisible());
+    await menu.locator(".sp-menu-item", { hasText: "Ask Claude about it" }).click();
+    const ran = await until("claude ran", () => fs.existsSync(claudeLog) && fs.readFileSync(claudeLog, "utf8").includes("\n"));
+    const prompt = ran ? fs.readFileSync(claudeLog, "utf8").split("\x1f")[0] : "";
+    const file = /^Read (\S+?): /.exec(prompt)?.[1];
+    if (file) {
+      check(
+        "Ask Claude runs claude with the prompt, and the alert's text in the file it names",
+        /Look into the Gatus check shop_web on http/.test(prompt) && /Alert: shop \/ web[\s\S]*- shop \/ web \(key shop_web\)/.test(fs.readFileSync(file, "utf8")),
+        prompt
+      );
+    } else {
+      check("Ask Claude runs claude with the prompt (older host: no context file)", ran && /Look into the Gatus check shop_web on http/.test(prompt), prompt);
+    }
+  }
   await closeView();
 
   // 6. Back up: one recovery toast, badge cleared.
@@ -211,7 +250,7 @@ try {
 
   // 9. A restart keeps it alerted, without a new toast.
   await app.close();
-  app = await electron.launch(launchOptions(spectermDir, userDataDir, { env: { HOME: fakeHome, USERPROFILE: fakeHome } }));
+  app = await electron.launch(launchOptions(spectermDir, userDataDir, { env: launchEnv }));
   const win2 = await app.firstWindow();
   const button2 = win2.locator('.tab-plugin[data-plugin="gatus"]');
   await until("button again", () => button2.isVisible(), { timeout: 20000 });
@@ -225,6 +264,7 @@ try {
 } finally {
   await app?.close().catch(() => {});
   server.close();
+  fs.rmSync(binDir, { recursive: true, force: true });
 }
 
 const failed = results.filter((r) => !r.pass).length;
