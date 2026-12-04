@@ -1377,7 +1377,7 @@ const Qe = (e, t) => w.setOpen((n) => {
 function Ye(e) {
   if (!e) return "never";
   const t = Math.max(0, Math.round((Date.now() - Date.parse(e)) / 1e3));
-  return t < 60 ? `${t}s ago` : t < 3600 ? `${Math.round(t / 60)} min ago` : t < 86400 ? `${Math.round(t / 3600)} h ago` : new Date(e).toLocaleString();
+  return t < 60 ? `${t}s ago` : t < 3600 ? `${Math.round(t / 60)} min ago` : t < 86400 ? `${Math.round(t / 3600)} h ago` : `${Math.round(t / 86400)} d ago`;
 }
 function Mn(e) {
   const t = () => w.open().has(e.incident.id), n = () => [e.incident.title, ...e.incident.checks.map((i) => `- ${V(i)}`)].join(`

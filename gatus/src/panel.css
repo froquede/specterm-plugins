@@ -56,7 +56,7 @@
 }
 .gt-incident-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   width: 100%;
   background: none;
@@ -88,14 +88,26 @@
   background: var(--ansi-red);
   flex-shrink: 0;
 }
+/* `break-word`, not `anywhere`: with `anywhere` the title's minimum width is
+   one character, so a long timestamp beside it squeezed it to a letter a line.
+   Now it wraps at its spaces and slashes and splits only a word wider than the
+   row. The chevron, the dot and the time sit on its first line. */
 .gt-incident-title {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+.gt-incident-head > svg {
+  margin-top: 3px;
+}
+.gt-incident-head > .gt-dot {
+  margin-top: 5px;
 }
 .gt-since {
   color: var(--fg-faint);
   font-size: 11px;
+  line-height: 17px;
   white-space: nowrap;
 }
 
@@ -120,6 +132,7 @@
   background: none;
   border: none;
   padding: 2px 0;
+  font: inherit;
   cursor: pointer;
   font-size: 11px;
   text-transform: uppercase;

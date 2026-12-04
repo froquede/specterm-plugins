@@ -108,7 +108,7 @@ function ago(iso: string | null): string {
   if (s < 60) return `${s}s ago`;
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(iso).toLocaleString();
+  return `${Math.round(s / 86400)} d ago`;
 }
 
 function IncidentRow(props: { api: PluginPanelApi; incident: Incident }) {
